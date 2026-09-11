@@ -27,6 +27,80 @@ mới + delete/restore reading list ở `me-truyen-chu`, chip label style fix, r
 `me-truyen-tranh`). Tôi rà toàn bộ diff + trạng thái hiện tại để chắc không có regression về
 motion/perf, và xác nhận chuẩn của bài vẫn đạt.
 
+### Cập nhật 2026-09-10 — feature mới ở `me-truyen-chu` (aggregated multi-source feed)
+Sáng 10/09 `me-truyen-chu` có thêm một feature lớn chưa commit: **trang chủ gom truyện từ mọi
+nguồn đang bật** (aggregated feed), kèm JWT auth, mirror-source bar ở detail, home filter,
+search start view. Tôi rà riêng phần này vì nó đụng nhiều file UI:
+- **Không có regression animation/motion**: không thêm `Duration`/`Animation`/`BackdropFilter`
+  mới; `Opacity` trong `source_tile` là opacity tĩnh (0.6 cho nguồn ẩn), không animate.
+- **Listener lifecycle đúng**: `home_page` thêm `activeSourcesRevision.addListener` và
+  `removeListener` trong `dispose()` — không rò rỉ.
+- **List/rebuild**: vẫn dùng `PaginatedListController` + builder; không thêm `setState` cả
+  trang mỗi frame; `_onPageChanged` chỉ `setState` khi mounted.
+- **Network timeout** `_kLaneTimeout = 12s` là timeout mạng, không phải animation.
+- `flutter analyze` — **0 issues** ✅; widget/unit test — **330 pass** ✅.
+- (Feature này sau đó đã được commit `d1882f8d`.)
+
+### Cập nhật 2026-09-10 — feature mới ở `me-phim` (aggregated feed) + fix test regression
+Chiều 10/09 `me-phim` có feature tương tự `me-truyen-chu`: **trang chủ gom phim từ mọi nguồn
+đang bật** (aggregated feed), kèm mirror-source bar, home filter, `SourceApiPool`. Rà phần này:
+- **Không có regression animation/motion**: không thêm `Duration`/`Animation`/`BackdropFilter`
+  mới; `_kLaneTimeout = 12s` là timeout mạng.
+- **Listener lifecycle đúng**: `home_page` có `addListener` + `removeListener` trong `dispose`.
+- **Phát hiện regression build**: feature thêm tham số bắt buộc `pool` vào `DetailPage`,
+  `WatchingPage`, `MePhimApp` nhưng **không cập nhật call site trong test** → `flutter analyze`
+  báo 9 lỗi `missing_required_argument` (7 file detail-page test + watching_page_refresh_test +
+  widget_test), và `hidden_sources_test` fail vì đổi tooltip "Ẩn nguồn..." → "Tắt — bỏ nguồn...".
+- **Đã sửa** (đúng ràng buộc "sửa theo nhóm nhỏ", không đổi behavior):
+  - Thêm `pool: SourceApiPool(primary: api)` + import vào 7 test detail-page.
+  - Thêm `pool:` vào `WatchingPage` trong `watching_page_refresh_test` và `MePhimApp` trong
+    `widget_test`.
+  - Cập nhật wording trong `hidden_sources_test` cho khớp tooltip/nhãn mới của feature.
+- Sau fix: `flutter analyze` — **0 issues** ✅; widget/unit test — **119 pass** ✅.
+
+### Cập nhật 2026-09-11 — `me-truyen-chu`: gửi token cho mọi request khi đã đăng nhập
+Sáng 11/09 `me-truyen-chu` có thay đổi nhỏ ở `metruyencv_backend.dart` + test mới
+`test/metruyencv_auth_header_test.dart`:
+- **Nội dung**: `headers()` giờ gắn `authorization` khi `authToken != null` (không còn phụ
+  thuộc cờ `auth`), nên mọi request đọc công khai (danh sách, chi tiết, chương) đều kèm token
+  khi đã đăng nhập. Cờ `auth` chỉ còn quyết định có thử làm mới token khi gặp 401 hay không
+  (xem `SourceHttp._send`). Lý do: máy chủ cần biết đang phục vụ tài khoản nào; và lúc `login`
+  gọi `fetchAccount` thì `userId` chưa có nhưng call đó bắt buộc kèm token.
+- **Không phải regression animation/perf/UX** — đây là thay đổi auth header, không đụng
+  `Duration`/`Animation`/`BackdropFilter`/list builder.
+- **Kiểm chứng**: `flutter analyze` — **0 issues** ✅; test mới — **3 pass** ✅; full suite —
+  **338 pass** ✅; `dart format` — sạch ✅.
+
+### Cập nhật 2026-09-11 — `me-truyen-tranh`: nguồn mới "Thế Giới Truyện"
+Trưa 11/09 `me-truyen-tranh` thêm nguồn mới `thegioitruyen` (WordPress `tgt-*`, khác họ
+TruyenQQ/NetTruyen nên viết backend riêng):
+- **File mới**: `lib/services/thegioitruyen/` (backend + parser + site/selector), test
+  `test/thegioitruyen_source_test.dart`, fixture `test/support/thegioitruyen_fixture.dart`.
+- **Sửa**: `manga_api.dart` đăng ký factory `'thegioitruyen'`; `source_catalog_entries.dart`
+  thêm entry `MangaSource` (chỉ reformat `_trackHealthy`/`fetchChapters`, không đổi logic).
+- **Không phải regression animation/perf/UX**: đây là backend network/HTML parsing thuần —
+  không có `Duration`/`Animation`/`BackdropFilter`/list builder. Timeout 20s là timeout mạng.
+- **Kiểm chứng**: `flutter analyze` — **0 issues** ✅; test nguồn mới — **9 pass** ✅; full
+  suite — **394 pass** ✅; `dart format` — sạch ✅.
+
+### Cập nhật 2026-09-11 — `me-phim`: fix hiệu năng "hết nguồn" của feed gom đa nguồn
+Chiều 11/09 `me-phim` có một **fix hiệu năng thực sự** (đúng tinh thần Vòng 2 của prompt):
+- **`multi_source_feed.dart`**: thêm cờ `requireStream`; `exhausted` giờ chỉ tính **nguồn phát**
+  (nguồn có `capabilities.streams`). Trước đây tính cả nguồn metadata (Jikan/Kitsu có cả nghìn
+  trang) → `nextBatch` cày hết từng ấy trang rồi vứt sạch, **spinner quay cả phút** mới báo hết.
+  Giờ nguồn phát cạn là hết phim, dừng sớm.
+- **`paginated_list_controller.dart`**: bỏ `pageSize` (controller không biết cỡ trang của từng
+  nguồn: ophim 24, mamphim 20, metadata mỗi nơi một kiểu). `_hasMore` giờ chỉ suy "hết" khi lượt
+  không mang về mục mới nào (rỗng hoặc toàn mục đã thấy) — trước đây lượt ngắn bị đóng dấu
+  "Đã hết 12 phim" oan.
+- **Test**: `aggregate_test.dart` thêm test "hết nguồn phát là hết phim, không cày trang
+  metadata" (khẳng định `metaPages.length < 5`); `paginated_list_controller_test.dart` bỏ
+  `pageSize` khỏi helper.
+- **Đây là cải thiện hiệu năng đúng hướng** — không phải regression. Không đụng
+  `Duration`/`Animation`/`BackdropFilter`.
+- **Kiểm chứng**: `flutter analyze` — **0 issues** ✅; full suite — **139 pass** ✅ (tăng từ 119);
+  `dart format` — sạch ✅.
+
 ### Animation / Motion (Vòng 1) — xác nhận không regression
 - `AppMotion` (5 giá trị: hover 130 / swap 160 / sheet 220 / page 300 / fade 200 / pulse 1100
   + curve `enter` easeOutCubic / `exit` easeIn) **đồng nhất cả 4 app** — không lệch.
