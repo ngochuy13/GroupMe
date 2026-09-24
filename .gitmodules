@@ -1,0 +1,12 @@
+[submodule "me-phim"]
+	path = me-phim
+	url = https://github.com/ngochuy13/me-phim.git
+[submodule "me-podcast"]
+	path = me-podcast
+	url = https://github.com/ngochuy13/me-podcast.git
+[submodule "me-truyen-chu"]
+	path = me-truyen-chu
+	url = https://github.com/ngochuy13/me-truyen-chu.git
+[submodule "me-truyen-tranh"]
+	path = me-truyen-tranh
+	url = https://github.com/ngochuy13/me-truyen-tranh.git
