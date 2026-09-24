@@ -9,7 +9,6 @@
 #   Cờ:
 #     --launch     Mở app sau khi cài (mặc định KHÔNG — 4 app tranh nhau bật thì vô nghĩa)
 #     --clean      `flutter clean` trước khi build từng repo (chậm hơn nhiều)
-#     --no-sync    Bỏ bước sync dữ liệu — chỉ repo nào có hỗ trợ mới nhận cờ này
 #     -j|--parallel Build 4 app SONG SONG trước, rồi cài tuần tự (nhanh hơn)
 #     -h|--help    In hướng dẫn
 #
@@ -39,7 +38,6 @@ for arg in "$@"; do
   case "$arg" in
     --launch)  DO_LAUNCH=1 ;;
     --clean)   PASS_FLAGS+=(--clean) ;;
-    --no-sync) PASS_FLAGS+=(--no-sync) ;;
     -j|--parallel) PARALLEL=1 ;;
     -h|--help) usage; exit 0 ;;
     -*)        echo "❌ Cờ không hiểu: $arg" >&2; usage >&2; exit 1 ;;
@@ -77,7 +75,7 @@ echo "📦 Sẽ làm ${#REPOS[@]} repo: ${REPOS[*]}"
 echo
 
 # --- Chỉ chuyển tiếp cờ mà script con thực sự hiểu ---
-# Mỗi repo có bộ cờ riêng (chỉ me-truyen-chu có --no-sync). Truyền cờ lạ là
+# Mỗi repo có bộ cờ riêng (vd. chỉ me-truyen-chu có --no-readings-sync). Truyền cờ lạ là
 # script con thoát ngay với "Cờ không hiểu".
 # bash 3.2 (bản macOS ship sẵn) không có `mapfile` -> ghi vào mảng toàn cục.
 FLAGS_FOR_SCRIPT=()
