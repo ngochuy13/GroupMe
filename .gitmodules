@@ -10,3 +10,6 @@
 [submodule "me-truyen-tranh"]
 	path = me-truyen-tranh
 	url = https://github.com/ngochuy13/me-truyen-tranh.git
+[submodule "me-chi-duong"]
+	path = me-chi-duong
+	url = https://github.com/ngochuy13/me-chi-duong.git
