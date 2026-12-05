@@ -13,3 +13,6 @@
 [submodule "me-chi-duong"]
 	path = me-chi-duong
 	url = https://github.com/ngochuy13/me-chi-duong.git
+[submodule "books"]
+	path = books
+	url = https://github.com/ngochuy13/GroupMe-books.git
