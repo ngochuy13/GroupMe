@@ -16,3 +16,6 @@
 [submodule "books"]
 	path = books
 	url = https://github.com/ngochuy13/GroupMe-books.git
+[submodule "me-youtube"]
+	path = me-youtube
+	url = https://github.com/ngochuy13/me-youtube.git

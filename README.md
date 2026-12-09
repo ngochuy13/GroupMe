@@ -10,6 +10,7 @@ build cả bộ và tài liệu dùng chung.
 | [`me-truyen-tranh`](https://github.com/ngochuy13/me-truyen-tranh) | Đọc & tải truyện tranh đa nguồn | |
 | [`me-phim`](https://github.com/ngochuy13/me-phim) | Xem phim streaming | |
 | [`me-podcast`](https://github.com/ngochuy13/me-podcast) | Nghe podcast (RSS), nghe offline | Fork từ `me-truyen-chu` |
+| [`me-youtube`](https://github.com/ngochuy13/me-youtube) | Agent AI tự vận hành kênh YouTube Shorts 30 ngày | Không phải app Flutter — repo Claude Code agent |
 
 Chi tiết từng app xem README trong thư mục của nó.
 
