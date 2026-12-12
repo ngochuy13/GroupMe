@@ -19,3 +19,6 @@
 [submodule "me-youtube"]
 	path = me-youtube
 	url = https://github.com/ngochuy13/me-youtube.git
+[submodule "me-translate"]
+	path = me-translate
+	url = https://github.com/ngochuy13/me-translate.git

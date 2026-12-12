@@ -1,7 +1,7 @@
 # GroupMe
 
-Workspace gom **4 app Flutter** giải trí cùng một hệ thiết kế (Liquid Glass), mỗi
-app là một git submodule riêng. Repo này chỉ giữ con trỏ submodule, script chạy /
+Workspace gom **4 app Flutter** giải trí cùng một hệ thiết kế (Liquid Glass) và vài
+công cụ AI chạy trên máy, mỗi app là một git submodule riêng. Repo này chỉ giữ con trỏ submodule, script chạy /
 build cả bộ và tài liệu dùng chung.
 
 | App | Nội dung | Repo |
@@ -11,6 +11,7 @@ build cả bộ và tài liệu dùng chung.
 | [`me-phim`](https://github.com/ngochuy13/me-phim) | Xem phim streaming | |
 | [`me-podcast`](https://github.com/ngochuy13/me-podcast) | Nghe podcast (RSS), nghe offline | Fork từ `me-truyen-chu` |
 | [`me-youtube`](https://github.com/ngochuy13/me-youtube) | Agent AI tự vận hành kênh YouTube Shorts 30 ngày | Không phải app Flutter — repo Claude Code agent |
+| [`me-translate`](https://github.com/ngochuy13/me-translate) | Phiên dịch cuộc gọi hai chiều theo thời gian thực, chạy hoàn toàn trên máy | Không phải app Flutter — Python + web UI, Windows |
 
 Chi tiết từng app xem README trong thư mục của nó.
 
@@ -24,6 +25,20 @@ cd GroupMe
 ```
 
 Lỡ clone thiếu cờ thì kéo submodule sau: `git submodule update --init`.
+
+### me-translate (Windows)
+
+Không dùng Flutter. Cần Python 3.10+, [Ollama](https://ollama.com) và nên có GPU NVIDIA:
+
+```powershell
+cd me-translate
+ollama pull qwen3:4b-instruct-2507-q4_K_M
+.\install.ps1      # tạo .venv, cài thư viện
+.\start.ps1        # mở http://127.0.0.1:8790
+```
+
+Lần đầu bấm **Bắt đầu**, app tự tải model nhận giọng (~2.5 GB) vào `me-translate/models/`.
+Chi tiết: [`me-translate/README.md`](https://github.com/ngochuy13/me-translate#readme).
 
 ## Chạy cả bộ — `run_all.sh`
 
@@ -78,7 +93,8 @@ git push
 
 ```
 .
-├── me-truyen-chu/ me-truyen-tranh/ me-phim/ me-podcast/   # submodule
+├── me-truyen-chu/ me-truyen-tranh/ me-phim/ me-podcast/   # submodule (Flutter)
+├── me-youtube/ me-translate/                              # submodule (agent / công cụ AI)
 ├── run_all.sh                 # chạy + hot reload cả bộ
 ├── build_all_to_iphone.sh     # build + cài cả bộ lên iPhone
 └── doc/
