@@ -40,6 +40,21 @@ ollama pull qwen3:4b-instruct-2507-q4_K_M
 Lần đầu bấm **Bắt đầu**, app tự tải model nhận giọng (~2.5 GB) vào `me-translate/models/`.
 Chi tiết: [`me-translate/README.md`](https://github.com/ngochuy13/me-translate#readme).
 
+## GroupMe Hub — bật/tắt app bằng nút bấm
+
+Một trang web trên máy, mỗi app một thẻ với nút **Start / Stop / Mở / Log**. App Flutter
+chọn chạy trên Windows, Chrome hoặc Edge, kèm nút **Reload** (hot reload) và **Restart**.
+Chỉ dùng thư viện chuẩn của Python, không phải cài gì thêm.
+
+```powershell
+.\hub.cmd                 # hoặc: python hub/hub.py — mở http://127.0.0.1:8700
+```
+
+- Bật me-translate mà Ollama đang tắt thì hub tự bật Ollama.
+- App bật ngoài hub (cổng đã có chương trình nghe) hiện màu vàng, vẫn bấm **Mở** được.
+- Tắt hub (Ctrl+C) là các app hub đã bật cũng tắt theo.
+- me-chi-duong chỉ build trên Mac nên không có nút chạy.
+
 ## Chạy cả bộ — `run_all.sh`
 
 `flutter run` nhiều app cùng lúc, bấm **một phím là hot reload tất cả**.
@@ -95,6 +110,7 @@ git push
 .
 ├── me-truyen-chu/ me-truyen-tranh/ me-phim/ me-podcast/   # submodule (Flutter)
 ├── me-youtube/ me-translate/                              # submodule (agent / công cụ AI)
+├── hub/ + hub.cmd             # GroupMe Hub: nút bật/tắt từng app (Windows)
 ├── run_all.sh                 # chạy + hot reload cả bộ
 ├── build_all_to_iphone.sh     # build + cài cả bộ lên iPhone
 └── doc/

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GroupMe Hub</title>
+<style>
+  :root {
+    --bg: #0b1020; --panel: #141b2f; --panel2: #1a2340; --line: #26324f;
+    --text: #e6ebf5; --muted: #8b97b3; --accent: #7c8cff;
+    --ok: #34d399; --warn: #fbbf24; --bad: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.5 "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 20px 28px 8px; }
+  h1 { margin: 0; font-size: 22px; letter-spacing: .2px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .chip { margin-left: auto; display: flex; align-items: center; gap: 8px; padding: 5px 12px;
+          border: 1px solid var(--line); border-radius: 999px; font-size: 12px; color: var(--muted); }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+         gap: 16px; padding: 16px 28px 28px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+          padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .card.running { border-color: #2f6b55; }
+  .top { display: flex; gap: 12px; align-items: flex-start; }
+  .icon { font-size: 26px; width: 44px; height: 44px; border-radius: 12px; background: var(--panel2);
+          display: grid; place-items: center; flex: none; }
+  .name { font-weight: 600; font-size: 16px; }
+  .desc { color: var(--muted); font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #4b5675; display: inline-block; flex: none; }
+  .dot.running { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dot.external { background: var(--warn); }
+  .dot.busy { background: var(--accent); animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .state { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button, select { font: inherit; font-size: 13px; border-radius: 9px; border: 1px solid var(--line);
+                   background: var(--panel2); color: var(--text); padding: 7px 14px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .4; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #0b1020; font-weight: 600; }
+  button.danger { color: var(--bad); }
+  button.ghost { background: transparent; }
+  select { padding: 7px 8px; }
+  .note { color: var(--muted); font-size: 12px; font-style: italic; }
+  .err { color: var(--bad); font-size: 12px; min-height: 0; }
+  pre { margin: 0; max-height: 220px; overflow: auto; background: #070b16; border: 1px solid var(--line);
+        border-radius: 9px; padding: 8px 10px; font: 11.5px/1.45 Consolas, monospace; color: #b9c3dc;
+        white-space: pre-wrap; word-break: break-word; display: none; }
+  pre.open { display: block; }
+  footer { color: var(--muted); font-size: 12px; padding: 0 28px 24px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>GroupMe Hub</h1>
+    <div class="sub">Bật / tắt từng app trong workspace. Tắt hub (Ctrl+C) là các app nó bật cũng tắt theo.</div>
+  </div>
+  <div class="chip"><span class="dot" id="ollama-dot"></span><span id="ollama-text">Ollama…</span></div>
+</header>
+<main id="grid"></main>
+<footer>Flutter: <b>Reload</b> = hot reload (r), <b>Restart</b> = hot restart (R). Lần đầu build Windows mất vài phút.</footer>
+
+<script>
+const TARGET_LABEL = { windows: "Windows", chrome: "Chrome", edge: "Edge" };
+const cards = {};   // id -> {el, seq, logOpen, pending}
+
+function fmtSince(t) {
+  const s = Math.max(0, Math.round(Date.now() / 1000 - t));
+  return s < 60 ? `${s} giây` : s < 3600 ? `${Math.floor(s / 60)} phút` : `${Math.floor(s / 3600)} giờ ${Math.floor(s % 3600 / 60)} phút`;
+}
+
+function build(app) {
+  const el = document.createElement("div");
+  el.className = "card";
+  el.innerHTML = `
+    <div class="top">
+      <div class="icon"></div>
+      <div style="flex:1">
+        <div class="name"></div>
+        <div class="desc"></div>
+      </div>
+    </div>
+    <div class="state"><span class="dot"></span><span class="state-text"></span></div>
+    <div class="row actions"></div>
+    <div class="err"></div>
+    <pre></pre>`;
+  el.querySelector(".icon").textContent = app.icon;
+  el.querySelector(".name").textContent = app.name;
+  el.querySelector(".desc").textContent = app.desc;
+  const row = el.querySelector(".actions");
+  const c = { el, seq: 0, logOpen: false, pending: false, app };
+
+  if (app.kind === "none" || !app.present) {
+    row.innerHTML = `<span class="note"></span>`;
+    row.querySelector(".note").textContent = app.present ? app.note : "Chưa có thư mục — chạy git submodule update --init";
+  } else {
+    if (app.kind === "flutter") {
+      const sel = document.createElement("select");
+      for (const t of app.targets) sel.add(new Option(TARGET_LABEL[t] || t, t));
+      sel.className = "target";
+      row.append(sel);
+    }
+    row.append(btn("Start", "primary start", () => act(c, "start")));
+    row.append(btn("Stop", "danger stop", () => act(c, "stop")));
+    if (app.kind === "flutter") {
+      row.append(btn("Reload", "reload", () => act(c, "reload")));
+      row.append(btn("Restart", "restart", () => act(c, "restart")));
+    }
+    if (app.url) row.append(btn("Mở", "open", () => window.open(app.url, "_blank")));
+    row.append(btn("Log", "ghost log", () => toggleLog(c)));
+  }
+  cards[app.id] = c;
+  document.getElementById("grid").append(el);
+  return c;
+}
+
+function btn(label, cls, fn) {
+  const b = document.createElement("button");
+  b.textContent = label; b.className = cls; b.onclick = fn;
+  return b;
+}
+
+async function act(c, action) {
+  c.pending = true; render(c, c.last);
+  const body = {};
+  const sel = c.el.querySelector("select.target");
+  if (sel) body.target = sel.value;
+  try {
+    const r = await fetch(`/api/${action}/${c.app.id}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    c.el.querySelector(".err").textContent = j.error || "";
+    if (action === "start" && j.ok && !c.logOpen) toggleLog(c);
+    if (j.app) c.last = j.app;
+  } catch (e) {
+    c.el.querySelector(".err").textContent = "Hub không trả lời";
+  }
+  c.pending = false; render(c, c.last);
+}
+
+function toggleLog(c) {
+  c.logOpen = !c.logOpen;
+  c.el.querySelector("pre").classList.toggle("open", c.logOpen);
+  if (c.logOpen) pullLog(c);
+}
+
+async function pullLog(c) {
+  const r = await fetch(`/api/logs/${c.app.id}?since=${c.seq}`);
+  const j = await r.json();
+  if (!j.lines.length) return;
+  const pre = c.el.querySelector("pre");
+  const atBottom = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
+  pre.textContent = (pre.textContent + j.lines.join("\n") + "\n").split("\n").slice(-600).join("\n");
+  c.seq = j.seq;
+  if (atBottom) pre.scrollTop = pre.scrollHeight;
+}
+
+function render(c, s) {
+  if (!s) return;
+  const el = c.el;
+  el.classList.toggle("running", s.state === "running");
+  const dot = el.querySelector(".state .dot");
+  dot.className = "dot " + (c.pending ? "busy" : s.state);
+  let text = { running: "Đang chạy", external: "Đang chạy (bật ngoài hub)", stopped: "Đã tắt" }[s.state];
+  if (s.state === "running" && s.since) text += ` · ${fmtSince(s.since)}`;
+  if (s.state === "running" && s.target) text += ` · ${TARGET_LABEL[s.target] || s.target}`;
+  if (s.state === "running" && s.url && !s.listening) text += " · đang khởi động…";
+  if (s.state === "stopped" && s.exit_code != null && s.exit_code !== 0) text += ` (mã thoát ${s.exit_code})`;
+  if (s.kind === "none") text = "Không chạy trên Windows";
+  el.querySelector(".state-text").textContent = text;
+  const q = (sel) => el.querySelector(sel);
+  const on = s.state === "running";
+  if (q(".start")) q(".start").disabled = c.pending || s.state !== "stopped";
+  if (q(".stop")) q(".stop").disabled = c.pending || !on;
+  if (q(".reload")) q(".reload").disabled = c.pending || !on;
+  if (q(".restart")) q(".restart").disabled = c.pending || !on;
+  if (q(".open")) q(".open").disabled = !s.listening;
+  if (q("select.target")) { q("select.target").disabled = on; if (on && s.target) q("select.target").value = s.target; }
+}
+
+async function tick() {
+  try {
+    const j = await (await fetch("/api/status")).json();
+    document.getElementById("ollama-dot").className = "dot " + (j.ollama ? "running" : "");
+    document.getElementById("ollama-text").textContent = j.ollama ? "Ollama đang chạy" : "Ollama đang tắt";
+    for (const s of j.apps) {
+      const c = cards[s.id] || build(s);
+      c.last = s;
+      if (!c.pending) render(c, s);
+      if (c.logOpen && s.seq !== c.seq) pullLog(c);
+    }
+  } catch (e) {
+    document.getElementById("ollama-text").textContent = "Hub đã tắt";
+  }
+}
+tick();
+setInterval(tick, 1500);
+</script>
+</body>
+</html>
