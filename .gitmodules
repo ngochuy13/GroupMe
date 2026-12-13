@@ -22,3 +22,6 @@
 [submodule "me-translate"]
 	path = me-translate
 	url = https://github.com/ngochuy13/me-translate.git
+[submodule "me-clipping"]
+	path = me-clipping
+	url = https://github.com/ngochuy13/me-clipping.git
