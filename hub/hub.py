@@ -47,6 +47,7 @@ APPS = [
     _flutter_app("me-podcast", "Mê Podcast", "Nghe podcast RSS, nghe offline", "🎧"),
     {"id": "me-translate", "name": "Mê Translate", "desc": "Phiên dịch cuộc gọi hai chiều, chạy trên máy",
      "icon": "🗣️", "kind": "web", "cwd": "me-translate", "port": 8790, "needs_ollama": True,
+     "open_api": "/api/open_window",       # app opens its own window (own browser process)
      "cmd": lambda: [_python_of("me-translate"), "app.py", "--no-browser"]},
     {"id": "me-youtube", "name": "Mê YouTube", "desc": "Trang theo dõi agent kênh YouTube Shorts",
      "icon": "▶️", "kind": "web", "cwd": "me-youtube", "port": 8765,
@@ -173,6 +174,7 @@ class Runner:
         if app.get("port"):
             st["url"] = f"http://127.0.0.1:{app['port']}"
             st["listening"] = port_open(app["port"])
+            st["open_api"] = app.get("open_api")
         if self.running():
             st["state"] = "running"
             st["since"] = self.started

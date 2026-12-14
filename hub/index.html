@@ -109,7 +109,9 @@ function build(app) {
       row.append(btn("Reload", "reload", () => act(c, "reload")));
       row.append(btn("Restart", "restart", () => act(c, "restart")));
     }
-    if (app.url) row.append(btn("Mở", "open", () => window.open(app.url, "_blank")));
+    if (app.url) row.append(btn("Mở", "open", () => app.open_api
+      ? fetch(app.url + app.open_api, { method: "POST", mode: "no-cors" })  // app opens its own window
+      : window.open(app.url, "_blank")));
     row.append(btn("Log", "ghost log", () => toggleLog(c)));
   }
   cards[app.id] = c;
